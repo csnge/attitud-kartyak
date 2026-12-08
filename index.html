@@ -9,7 +9,7 @@
 <style>
 /* VOICE: calm study desk, encouraging, no clutter
    IDEA: a Leitner box of index cards — cards travel forward through boxes as you know them
-   PICTURE: the large index card itself, which flips over on tap, plus the five-box progress rail
+   PICTURE: the large index card itself, which flips over on tap
    COLOUR and TYPE: white page, fresh green secondary, light lime-green accent; Newsreader for card text, Instrument Sans for UI
    LAYOUT: modest header, controls in one band, the card centred and large, actions under it */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#101a15);--desk:light-dark(#2e9d5e,#1f6b44);--paper:light-dark(#ffffff,#18251e);--ink:light-dark(#17221c,#ecf5ef);--mute:light-dark(#56655c,#a3b8ab);--line:light-dark(#d6e3da,#2c4236);--acc:light-dark(#8fd16a,#8fd16a);--ok:light-dark(#1f8a5b,#4fd197);--mid:light-dark(#b7791f,#f2c14e);--bad:light-dark(#c8323b,#ff7b82);--chip:light-dark(#ffffff,#1c2c23)}
@@ -24,20 +24,13 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <body>
 
 <style>
-.top{background:var(--desk);color:#fff;padding:22px max(4vw,16px) 18px}
-.top-in{max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between}
+.top{background:var(--desk);color:#fff;padding:22px 0 18px}
+.top-in{max-width:980px;margin:0 auto;padding:0 max(4vw,16px);display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between}
 .top h1{margin:0;font:600 clamp(26px,4vw,36px)/1.05 "Newsreader",serif;text-wrap:balance}
 .top p{margin:4px 0 0;color:#effaf3;font-size:15px}
-.rail{display:flex;gap:6px;align-items:flex-end}
-.box{width:38px;text-align:center;font-size:13px;color:#effaf3}
-.box i{display:block;background:rgba(255,255,255,.14);border-radius:4px 4px 2px 2px;margin-bottom:4px;position:relative;height:46px;overflow:hidden}
-.box i b{position:absolute;left:0;right:0;bottom:0;background:var(--acc);border-radius:3px 3px 0 0;transition:height .4s}
-.box:nth-child(n+4) i b{background:#ffffff}
-.box span{display:block;font-weight:600;color:#fff}
 </style>
 <header class="top"><div class="top-in">
   <div><h1>Értékítélet és attitűd</h1><p id="sum">Kártyák betöltése…</p></div>
-  <div class="rail" id="rail" aria-label="Leitner-dobozok"></div>
 </div></header>
 
 <style>
@@ -123,8 +116,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #chips .chip[data-t="0"]{grid-column:span 2}
 .lab{width:100%;margin:0}
 .sel{min-height:38px;padding:3px 10px;font-size:13px}
-.top{padding:16px 16px 14px}.top-in{gap:10px}
-.box{width:auto;flex:1;font-size:11px}.box i{height:30px}.rail{width:100%}
+.top{padding:16px 0 14px}.top-in{gap:10px}
+
 .stage{padding-top:10px}
 .foot{flex-direction:column;align-items:flex-start}
 }
@@ -160,8 +153,6 @@ function header(){
   ALL.forEach(c=>{const s=S[c.id];if(!s){nw++;return}cnt[s.b]++;if(s.d<=now)due++});
   const mast=cnt[3]+cnt[4]+cnt[5];
   $('#sum').textContent=`${tot} kártya · ${mast} megtanulva · ${nw} új · ${due} esedékes ma`;
-  const mx=Math.max(1,nw,...cnt);
-  $('#rail').innerHTML=[['Új',nw],...cnt.map((v,i)=>[i+1+'.',v])].map(([l,v])=>`<div class="box" title="${l}: ${v} kártya"><i><b style="height:${v/mx*100}%"></b></i><span>${v}</span>${l}</div>`).join('');
   $('#chips').innerHTML=`<button class="chip" data-t="0" aria-pressed="${!selT.size}">Mind</button>`+D.map(t=>{const cs=ALL.filter(c=>c.n===t.n),m=cs.filter(c=>box(c.id)>=3).length;return`<button class="chip" data-t="${t.n}" aria-pressed="${selT.has(t.n)}" title="${esc(t.t)} – ${m}/${cs.length} megtanulva">${t.n}<span class="m" style="width:${m/cs.length*100}%"></span></button>`}).join('');
   $('#kinds').innerHTML=`<button class="sel" data-k="" aria-pressed="${!selK.size}">Mind</button>`+Object.entries(KINDS).map(([k,v])=>`<button class="sel" data-k="${k}" aria-pressed="${selK.has(k)}">${v}</button>`).join('');
   $('#shuf').setAttribute('aria-pressed',shuf);$('#multi').setAttribute('aria-pressed',multiT);$('#multi').textContent=multiT?'Több tétel: be':'+ Több tétel';
