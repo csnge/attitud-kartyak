@@ -9,7 +9,7 @@
 <style>
 /* VOICE: calm study desk, encouraging, no clutter
    IDEA: a Leitner box of index cards — cards travel forward through boxes as you know them
-   PICTURE: the large index card itself, plus the five-box progress rail
+   PICTURE: the large index card itself, which flips over on tap, plus the five-box progress rail
    COLOUR and TYPE: white page, fresh green secondary, light lime-green accent; Newsreader for card text, Instrument Sans for UI
    LAYOUT: modest header, controls in one band, the card centred and large, actions under it */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#101a15);--desk:light-dark(#2e9d5e,#1f6b44);--paper:light-dark(#ffffff,#18251e);--ink:light-dark(#17221c,#ecf5ef);--mute:light-dark(#56655c,#a3b8ab);--line:light-dark(#d6e3da,#2c4236);--acc:light-dark(#8fd16a,#8fd16a);--ok:light-dark(#1f8a5b,#4fd197);--mid:light-dark(#b7791f,#f2c14e);--bad:light-dark(#c8323b,#ff7b82);--chip:light-dark(#ffffff,#1c2c23)}
@@ -80,7 +80,11 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .tag em{font-style:normal;border:1px solid var(--line);border-radius:6px;padding:0 7px;background:var(--paper)}
 .q{font:500 clamp(21px,2.6vw,27px)/1.3 "Newsreader",serif;margin:20px 0 0;text-wrap:balance;overflow-wrap:break-word}
 .a{font:400 18px/1.6 "Newsreader",serif;margin-top:18px;padding-top:16px;border-top:1px dashed var(--line);display:none;overflow-wrap:break-word}
-.card.open .a{display:block;animation:in .25s ease}
+.card.open .a{display:block}
+.card{transition:transform .2s ease-in;transform:perspective(1400px) rotateY(0);backface-visibility:hidden}
+.card.fo{transform:perspective(1400px) rotateY(90deg)}
+.card.fi{transform:perspective(1400px) rotateY(-90deg);transition:none}
+.card.fin{transition:transform .22s ease-out}
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .hint{margin-top:auto;padding-top:18px;font-size:14px;color:var(--mute);text-align:center}
 .card.open .hint{display:none}
@@ -210,6 +214,13 @@ function render(){header();const v=$('#view');
     ${answered?'<div class="nav"><button class="btn pri" id="next">Tovább →</button></div>':''}<div class="kbd">Billentyűk: A–D vagy 1–4, Enter: tovább</div>`}
 }
 
+let busy=false;const RM=matchMedia('(prefers-reduced-motion: reduce)');
+function flipCard(toggle){if(busy)return;const c=$('#cd')||$('#oc');
+  if(!c||RM.matches){toggle();render();return}
+  busy=true;c.classList.add('fo');
+  setTimeout(()=>{toggle();render();const n=$('#cd')||$('#oc');if(!n){busy=false;return}
+    n.classList.add('fi');void n.offsetWidth;n.classList.add('fin');n.classList.remove('fi');
+    setTimeout(()=>{n.classList.remove('fin');busy=false},240)},200)}
 function rate(r){const c=q[qi],now=Date.now();let s=S[c.id]||{b:0,d:now};
   if(!practice){if(r===1){s={b:0,d:now};q.splice(Math.min(q.length,qi+4),0,c)}
     else if(r===2){s={b:Math.max(0,Math.min(s.b,2)),d:now+DAY}}
@@ -227,11 +238,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,#cd,#oc')
   if(b.dataset.k!==undefined){const k=b.dataset.k;if(!k)selK.clear();else selK.has(k)?selK.delete(k):selK.add(k);save();start();return}
   if(b.dataset.tt!==undefined){ttype=b.dataset.tt;save();start();return}
   if(b.dataset.or!==undefined){const p=+b.dataset.or;tscore+=p;if(p<1)twrong.push(tq[ti]);ti++;topen=false;render();return}
-  if(b.id==='oflip'||b.id==='oc'){topen=!topen;render();return}
+  if(b.id==='oflip'||b.id==='oc'){flipCard(()=>topen=!topen);return}
   if(b.id==='shuf'){shuf=!shuf;save();start();return}
-  if(b.dataset.r){rate(+b.dataset.r);return}
+  if(b.dataset.r){if(!busy)rate(+b.dataset.r);return}
   if(b.dataset.o!==undefined){answer(+b.dataset.o);return}
-  if(b.id==='cd'||b.id==='flip'){if(mode!=='test'){open=!open;render()}return}
+  if(b.id==='cd'||b.id==='flip'){if(mode!=='test')flipCard(()=>open=!open);return}
   if(b.id==='prev'){qi=Math.max(0,qi-1);open=false;render();return}
   if(b.id==='next'){if(mode==='test'){ti++;answered=false}else{qi=Math.min(q.length-1,qi+1);open=false}render();return}
   if(b.id==='again'){start();return}
@@ -241,9 +252,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,#cd,#oc')
   if(b.id==='rst'){if(b.classList.contains('warn')){S={};save();b.classList.remove('warn');b.textContent='Haladás törlése';start()}else{b.classList.add('warn');b.textContent='Biztosan? Kattints újra';setTimeout(()=>{b.classList.remove('warn');b.textContent='Haladás törlése'},4000)}}
 });
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;const k=e.key;
-  if(mode==='test'){const cur=tq[ti];if(cur&&cur.type==='o'){if(k===' '){topen=!topen;render();e.preventDefault()}else if(topen&&'123'.includes(k)){const p=[0,0.5,1][+k-1];tscore+=p;if(p<1)twrong.push(cur);ti++;topen=false;render()}return}
+  if(mode==='test'){const cur=tq[ti];if(cur&&cur.type==='o'){if(k===' '){flipCard(()=>topen=!topen);e.preventDefault()}else if(topen&&'123'.includes(k)){const p=[0,0.5,1][+k-1];tscore+=p;if(p<1)twrong.push(cur);ti++;topen=false;render()}return}
     const i='abcd1234'.indexOf(k.toLowerCase());if(i>=0&&!answered&&ti<tq.length){answer(i%4);e.preventDefault()}else if(k==='Enter'&&answered){ti++;answered=false;render();e.preventDefault()}return}
-  if(k===' '||(k==='Enter'&&e.target.id==='cd')){if(qi<q.length){open=!open;render();e.preventDefault()}return}
+  if(k===' '||(k==='Enter'&&e.target.id==='cd')){if(qi<q.length){flipCard(()=>open=!open);e.preventDefault()}return}
   if(mode==='rev'&&open&&'123'.includes(k)&&qi<q.length){rate(+k);return}
   if(mode==='learn'){if(k==='ArrowRight'&&qi<q.length-1){qi++;open=false;render()}if(k==='ArrowLeft'&&qi>0){qi--;open=false;render()}}
 });
