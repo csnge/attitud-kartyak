@@ -10,9 +10,9 @@
 /* VOICE: calm study desk, encouraging, no clutter
    IDEA: a Leitner box of index cards — cards travel forward through boxes as you know them
    PICTURE: the large index card itself, plus the five-box progress rail
-   COLOUR and TYPE: deep indigo desk, white paper cards, coral accent; Newsreader for card text, Instrument Sans for UI
+   COLOUR and TYPE: white page, deep green as the secondary colour, coral accent; Newsreader for card text, Instrument Sans for UI
    LAYOUT: modest header, controls in one band, the card centred and large, actions under it */
-:root{color-scheme:light dark;--bg:light-dark(#eceaf6,#141833);--desk:light-dark(#26306a,#0d1028);--paper:light-dark(#ffffff,#1f2447);--ink:light-dark(#1a1d33,#eef0fb);--mute:light-dark(#5b5f7a,#a5a9c8);--line:light-dark(#d9d6ea,#323864);--acc:#ff6b4a;--ok:light-dark(#1f8a5b,#4fd197);--mid:light-dark(#b7791f,#f2c14e);--bad:light-dark(#c8323b,#ff7b82);--chip:light-dark(#ffffff,#232a52)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101a15);--desk:light-dark(#1d6b45,#123d29);--paper:light-dark(#ffffff,#18251e);--ink:light-dark(#17221c,#ecf5ef);--mute:light-dark(#56655c,#a3b8ab);--line:light-dark(#d6e3da,#2c4236);--acc:#ff6b4a;--ok:light-dark(#1f8a5b,#4fd197);--mid:light-dark(#b7791f,#f2c14e);--bad:light-dark(#c8323b,#ff7b82);--chip:light-dark(#ffffff,#1c2c23)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
@@ -27,12 +27,12 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .top{background:var(--desk);color:#fff;padding:22px max(4vw,16px) 18px}
 .top-in{max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between}
 .top h1{margin:0;font:600 clamp(26px,4vw,36px)/1.05 "Newsreader",serif;text-wrap:balance}
-.top p{margin:4px 0 0;color:#c9cdf0;font-size:15px}
+.top p{margin:4px 0 0;color:#cde7d8;font-size:15px}
 .rail{display:flex;gap:6px;align-items:flex-end}
-.box{width:38px;text-align:center;font-size:13px;color:#c9cdf0}
+.box{width:38px;text-align:center;font-size:13px;color:#cde7d8}
 .box i{display:block;background:rgba(255,255,255,.14);border-radius:4px 4px 2px 2px;margin-bottom:4px;position:relative;height:46px;overflow:hidden}
 .box i b{position:absolute;left:0;right:0;bottom:0;background:var(--acc);border-radius:3px 3px 0 0;transition:height .4s}
-.box:nth-child(n+4) i b{background:#7fe0b0}
+.box:nth-child(n+4) i b{background:#c4f2d6}
 .box span{display:block;font-weight:600;color:#fff}
 </style>
 <header class="top"><div class="top-in">
@@ -62,7 +62,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     <button data-mode="learn" aria-pressed="false">Tanulás</button>
     <button data-mode="test" aria-pressed="false">Teszt</button>
   </div>
-  <div class="row"><span class="lab">Tételek</span><div class="chips" id="chips"></div></div>
+  <div class="row"><span class="lab">Tételek</span><div class="chips" id="chips"></div><button class="sel" id="multi" aria-pressed="false" title="Bekapcsolva több tételt is kijelölhetsz">+ Több tétel</button></div>
   <div class="row" id="kindrow"><span class="lab">Típus</span><div class="chips" id="kinds"></div>
     <button class="sel" id="shuf" aria-pressed="false">Keverés</button></div>
   <div class="row" id="ttrow"><span class="lab">Kérdések</span><div class="chips" id="ttypes"></div></div>
@@ -74,7 +74,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .meta{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);margin-bottom:8px}
 .prog{height:4px;background:var(--line);border-radius:4px;margin-bottom:14px;overflow:hidden}
 .prog b{display:block;height:100%;background:var(--acc);transition:width .3s}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 0 var(--line),0 18px 40px -22px rgba(20,24,60,.45);min-height:340px;padding:26px clamp(18px,4vw,44px) 24px;position:relative;cursor:pointer;display:flex;flex-direction:column;background-image:repeating-linear-gradient(transparent 0 35px,light-dark(#eef0fa,#262c55) 35px 36px);background-position:0 70px;background-size:100% 36px;background-repeat:repeat-y}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 0 var(--line),0 18px 40px -22px rgba(20,60,40,.35);min-height:340px;padding:26px clamp(18px,4vw,44px) 24px;position:relative;cursor:pointer;display:flex;flex-direction:column;background-image:repeating-linear-gradient(transparent 0 35px,light-dark(#edf4ef,#213429) 35px 36px);background-position:0 70px;background-size:100% 36px;background-repeat:repeat-y}
 .card::before{content:"";position:absolute;left:0;right:0;top:62px;height:2px;background:var(--acc);opacity:.55}
 .tag{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mute);height:24px;align-items:center}
 .tag b{background:var(--desk);color:#fff;border-radius:6px;padding:1px 8px;font-weight:600}
@@ -98,7 +98,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .opt kbd{font:600 13px "Instrument Sans";border:1px solid var(--line);border-radius:6px;padding:1px 7px;color:var(--mute)}
 .opt.ok{border-color:var(--ok);background:light-dark(#e6f6ee,#173a2d)}
 .opt.no{border-color:var(--bad);background:light-dark(#fbe9ea,#3d1e27)}
-.expl{margin-top:14px;font:400 17px/1.55 "Newsreader",serif;padding:12px 14px;border-left:3px solid var(--acc);background:light-dark(#fff4f1,#2b2240);border-radius:0 8px 8px 0}
+.expl{margin-top:14px;font:400 17px/1.55 "Newsreader",serif;padding:12px 14px;border-left:3px solid var(--acc);background:light-dark(#fff4f1,#2a2a22);border-radius:0 8px 8px 0}
 .oa{font:400 18px/1.6 "Newsreader",serif;margin-top:18px;padding-top:16px;border-top:1px dashed var(--line)}
 .end{text-align:center;cursor:default;align-items:center;justify-content:center}
 .end h2{font:600 30px/1.1 "Newsreader",serif;margin:0 0 8px}
@@ -125,7 +125,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 {
 const IV=[0,1,3,7,14,30],DAY=864e5,KEY='ea-kartyak-v1';
 const KINDS={e:'Elmélet / fogalom',v:'Vizsgálat',m:'Mérés'};
-let D=[],ALL=[],MCQ=[],S={},mode='rev',selT=new Set(),selK=new Set(),shuf=false,ttype='';
+let D=[],ALL=[],MCQ=[],S={},mode='rev',selT=new Set(),selK=new Set(),shuf=false,ttype='',multiT=false;
 let topen=false,q=[],qi=0,open=false,done=0,stats={1:0,2:0,3:0},tq=[],ti=0,tscore=0,twrong=[],answered=false,practice=false;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -145,7 +145,7 @@ function header(){
   $('#rail').innerHTML=[['Új',nw],...cnt.map((v,i)=>[i+1+'.',v])].map(([l,v])=>`<div class="box" title="${l}: ${v} kártya"><i><b style="height:${v/mx*100}%"></b></i><span>${v}</span>${l}</div>`).join('');
   $('#chips').innerHTML=`<button class="chip" data-t="0" aria-pressed="${!selT.size}">Mind</button>`+D.map(t=>{const cs=ALL.filter(c=>c.n===t.n),m=cs.filter(c=>box(c.id)>=3).length;return`<button class="chip" data-t="${t.n}" aria-pressed="${selT.has(t.n)}" title="${esc(t.t)} – ${m}/${cs.length} megtanulva">${t.n}<span class="m" style="width:${m/cs.length*100}%"></span></button>`}).join('');
   $('#kinds').innerHTML=`<button class="sel" data-k="" aria-pressed="${!selK.size}">Mind</button>`+Object.entries(KINDS).map(([k,v])=>`<button class="sel" data-k="${k}" aria-pressed="${selK.has(k)}">${v}</button>`).join('');
-  $('#shuf').setAttribute('aria-pressed',shuf);
+  $('#shuf').setAttribute('aria-pressed',shuf);$('#multi').setAttribute('aria-pressed',multiT);$('#multi').textContent=multiT?'Több tétel: be':'+ Több tétel';
   $('#kindrow').style.display=mode==='test'?'none':'flex';$('#ttrow').style.display=mode==='test'?'flex':'none';
   $('#ttypes').innerHTML=[['','Mind'],['m','Feleletválasztós'],['o','Nyitott (fordítós)']].map(([k,v])=>`<button class="sel" data-tt="${k}" aria-pressed="${ttype===k}">${v}</button>`).join('');
   $('#tname').textContent=selT.size===1?`${[...selT][0]}. ${D.find(t=>t.n===[...selT][0]).t}`:selT.size?`${selT.size} tétel kiválasztva`:'Mind a 18 tétel';
@@ -207,7 +207,8 @@ function answer(i){if(answered)return;const m=tq[ti];answered=i+1;if(i===m.c)tsc
 
 document.addEventListener('click',e=>{const b=e.target.closest('button,#cd,#oc');if(!b)return;
   if(b.dataset.mode){mode=b.dataset.mode;save();start();return}
-  if(b.dataset.t!==undefined){const n=+b.dataset.t;if(!n)selT.clear();else selT.has(n)?selT.delete(n):selT.add(n);save();start();return}
+  if(b.dataset.t!==undefined){const n=+b.dataset.t;if(!n)selT.clear();else if(multiT||e.metaKey||e.ctrlKey||e.shiftKey)selT.has(n)?selT.delete(n):selT.add(n);else selT=new Set([n]);save();start();return}
+  if(b.id==='multi'){multiT=!multiT;if(!multiT&&selT.size>1)selT=new Set([Math.min(...selT)]);header();return}
   if(b.dataset.k!==undefined){const k=b.dataset.k;if(!k)selK.clear();else selK.has(k)?selK.delete(k):selK.add(k);save();start();return}
   if(b.dataset.tt!==undefined){ttype=b.dataset.tt;save();start();return}
   if(b.dataset.or!==undefined){const p=+b.dataset.or;tscore+=p;if(p<1)twrong.push(tq[ti]);ti++;topen=false;render();return}
