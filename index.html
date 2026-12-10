@@ -160,7 +160,8 @@ const fmt=s=>{const L=String(s).split('\n');let o='',open=false,sub=false;const 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function load(){try{S=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){S={}}
   try{const p=JSON.parse(localStorage.getItem(KEY+'-ui')||'{}');if(p.m)mode=p.m;(p.t||[]).forEach(x=>selT.add(x));(p.k||[]).forEach(x=>selK.add(x));shuf=!!p.s;ttype=p.tt||''}catch(e){}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+'-ui',JSON.stringify({m:mode,t:[...selT],k:[...selK],s:shuf,tt:ttype}))}catch(e){}}
+function save0(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+'-ui',JSON.stringify({m:mode,t:[...selT],k:[...selK],s:shuf,tt:ttype}))}catch(e){}}
+function save(){save0();if(typeof push==='function')push()}
 const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const box=id=>(S[id]||{}).b??-1;
 const pool=()=>ALL.filter(c=>(!selT.size||selT.has(c.n))&&(!selK.size||selK.has(c.k)));
@@ -193,7 +194,8 @@ function cardHTML(c,actions){const t=D.find(x=>x.n===c.n);
   return`<div class="card${open?' open':''}" id="cd" tabindex="0" role="button" aria-label="Kártya megfordítása"><div class="tag"><b>${c.n}. tétel</b><em>${KINDS[c.k]}</em><span>${esc(t.t)}</span></div>
   <p class="q">${esc(c.q)}</p><div class="a">${fmt(c.a)}</div><div class="hint">Gondold végig a választ, aztán koppints a kártyára</div></div>${actions}`}
 
-function render(){header();const v=$('#view');
+function render(){render0();persist()}
+function render0(){header();const v=$('#view');
   if(mode==='rev'){
     if(qi>=q.length){const p=pool(),later=p.filter(c=>S[c.id]&&S[c.id].d>Date.now()).length;
       $('#m1').textContent='';$('#m2').textContent='';$('#pb').style.width='100%';
@@ -233,12 +235,13 @@ function rate(r){const c=q[qi],now=Date.now();let s=S[c.id]||{b:0,d:now};
   if(!practice){if(r===1){s={b:0,d:now};q.splice(Math.min(q.length,qi+4),0,c)}
     else if(r===2){s={b:Math.max(0,Math.min(s.b,2)),d:now+DAY}}
     else{const nb=S[c.id]?Math.min(5,s.b+1):1;s={b:nb,d:now+IV[nb]*DAY}}
-    S[c.id]=s;save()}
+    s.t=now;S[c.id]=s;save()}
   else if(r===1)q.splice(Math.min(q.length,qi+4),0,c);
   stats[r]++;done++;qi++;open=false;render()}
 
 function answer(i){if(answered)return;const m=tq[ti];answered=i+1;if(i===m.c)tscore++;else twrong.push(m);render()}
 
+document.addEventListener('pointerdown',()=>{acted=true},true);document.addEventListener('keydown',()=>{acted=true},true);
 document.addEventListener('click',e=>{const b=e.target.closest('button,#cd,#oc');if(!b)return;
   if(b.dataset.mode){mode=b.dataset.mode;save();start();return}
   if(b.dataset.t!==undefined){const n=+b.dataset.t;if(!n)selT.clear();else if(multiT||e.metaKey||e.ctrlKey||e.shiftKey)selT.has(n)?selT.delete(n):selT.add(n);else selT=new Set([n]);save();start();return}
@@ -257,7 +260,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,#cd,#oc')
   if(b.id==='pall'){practiceAll();return}
   if(b.id==='tolearn'){mode='learn';save();start();return}
   if(b.id==='wrong'){tq=mix(twrong);ti=0;tscore=0;twrong=[];answered=false;topen=false;render();return}
-  if(b.id==='rst'){if(b.classList.contains('warn')){S={};save();b.classList.remove('warn');b.textContent='Haladás törlése';start()}else{b.classList.add('warn');b.textContent='Biztosan? Kattints újra';setTimeout(()=>{b.classList.remove('warn');b.textContent='Haladás törlése'},4000)}}
+  if(b.id==='rst'){if(b.classList.contains('warn')){S={};acted=true;save();b.classList.remove('warn');b.textContent='Haladás törlése';start()}else{b.classList.add('warn');b.textContent='Biztosan? Kattints újra';setTimeout(()=>{b.classList.remove('warn');b.textContent='Haladás törlése'},4000)}}
 });
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;const k=e.key;
   if(mode==='test'){const cur=tq[ti];if(cur&&cur.type==='o'){if(k===' '){flipCard(()=>topen=!topen);e.preventDefault()}else if(topen&&'123'.includes(k)){const p=[0,0.5,1][+k-1];tscore+=p;if(p<1)twrong.push(cur);ti++;topen=false;render()}return}
@@ -267,10 +270,33 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))re
   if(mode==='learn'){if(k==='ArrowRight'&&qi<q.length-1){qi++;open=false;render()}if(k==='ArrowLeft'&&qi>0){qi--;open=false;render()}}
 });
 
+let SESS=null,lastSig='',acted=false,DBREF=null,wT=null,writing=false,again=false;
+try{SESS=JSON.parse(localStorage.getItem(KEY+'-sess')||'null')}catch(e){}
+const byId=(arr,ids)=>(ids||[]).map(x=>arr.find(c=>c.id===x)).filter(Boolean);
+function sessObj(){return{mode,q:q.map(c=>c.id),qi,done,stats,practice,tq:tq.map(m=>m.id),ti,tscore,tw:twrong.map(m=>m.id),answered}}
+function restore(s){if(!s||s.mode!==mode)return false;
+  if(mode==='test'){tq=byId(MCQ,s.tq);if(!tq.length)return false;ti=Math.min(s.ti||0,tq.length);tscore=s.tscore||0;twrong=byId(MCQ,s.tw);answered=s.answered||false;topen=false}
+  else{q=byId(ALL,s.q);if(!q.length)return false;qi=Math.min(s.qi||0,q.length);done=s.done||0;stats=s.stats||{1:0,2:0,3:0};practice=!!s.practice;open=false}
+  lastSig=JSON.stringify(sessObj());SESS=Object.assign(sessObj(),{t:s.t||0});return true}
+function persist(){if(!D.length)return;const o=sessObj(),sig=JSON.stringify(o);if(sig===lastSig)return;lastSig=sig;
+  SESS=Object.assign(o,{t:acted?Date.now():((SESS&&SESS.t)||0)});
+  try{localStorage.setItem(KEY+'-sess',JSON.stringify(SESS))}catch(e){}push()}
+const uiObj=()=>({m:mode,t:[...selT],k:[...selK],s:shuf,tt:ttype});
+function push(){if(!DBREF||!acted)return;clearTimeout(wT);wT=setTimeout(async()=>{if(writing){again=true;return}writing=true;
+  try{await DBREF.set({S,ui:uiObj(),sess:SESS,v:1})}catch(e){}writing=false;if(again){again=false;push()}},1500)}
+async function remote(){try{if(!window.claude||!window.claude.use)return;const db=await window.claude.use('db'),u=await window.claude.use('user');if(!db||!u)return;
+  const id=await u.id();const ref=db.collection('data/users/'+id).doc('progress');
+  const snap=await ref.get();DBREF=ref;if(!snap.exists){acted=true;push();return}
+  const r=snap.data();let changed=false;
+  for(const [k,v] of Object.entries(r.S||{}))if(!S[k]||(v.t||0)>(S[k].t||0)){S[k]=v;changed=true}
+  if(r.sess&&(r.sess.t||0)>((SESS&&SESS.t)||0)&&!acted){const u2=r.ui||{};mode=u2.m||mode;selT=new Set(u2.t||[]);selK=new Set(u2.k||[]);shuf=!!u2.s;ttype=u2.tt||'';
+    if(restore(r.sess)){changed=true;try{localStorage.setItem(KEY+'-sess',JSON.stringify(SESS))}catch(e){}}}
+  if(changed){save0();render0()}
+  acted=true;push()}catch(e){}}
 load();
 Promise.resolve(DATA).then(d=>{D=d;
-  d.forEach(t=>{t.c.forEach((c,i)=>ALL.push({id:t.n+'-'+i,n:t.n,q:c[0],a:c[1],k:c[2]}));t.m.forEach(m=>MCQ.push({type:'m',n:t.n,q:m[0],o:m[1],c:m[2],e:m[3]}));(t.o||[]).forEach(o=>MCQ.push({type:'o',n:t.n,q:o[0],a:o[1]}))});
-  start()}).catch(()=>{$('#view').innerHTML='<div class="card end"><p>A kártyák nem töltődtek be. Frissítsd az oldalt.</p></div>'});
+  d.forEach(t=>{t.c.forEach((c,i)=>ALL.push({id:t.n+'-'+i,n:t.n,q:c[0],a:c[1],k:c[2]}));t.m.forEach((m,i)=>MCQ.push({id:t.n+'-m'+i,type:'m',n:t.n,q:m[0],o:m[1],c:m[2],e:m[3]}));(t.o||[]).forEach((o,i)=>MCQ.push({id:t.n+'-o'+i,type:'o',n:t.n,q:o[0],a:o[1]}))});
+  if(!restore(SESS))start();else render();remote()}).catch(()=>{$('#view').innerHTML='<div class="card end"><p>A kártyák nem töltődtek be. Frissítsd az oldalt.</p></div>'});
 }
 </script>
 </body>
