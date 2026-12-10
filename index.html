@@ -169,7 +169,7 @@ const pool=()=>ALL.filter(c=>(!selT.size||selT.has(c.n))&&(!selK.size||selK.has(
 
 function header(){
   const tot=ALL.length,now=Date.now();let cnt=[0,0,0,0,0,0],nw=0,due=0;
-  ALL.forEach(c=>{const s=S[c.id];if(!s){nw++;return}cnt[s.b]++;if(s.d<=now)due++});
+  ALL.forEach(c=>{const s=S[c.id];if(!s){nw++;return}cnt[s.b]++;if(s.d<=now&&lr(c.id)!==3)due++});
   let known=0,hardN=0;ALL.forEach(c=>{const r=lr(c.id);if(r===3)known++;else if(r)hardN++});
   $('#sum').textContent=`${tot} kártya · ${known} tudom · ${hardN} még gyakorolni kell · ${nw} új · ${due} ma esedékes`;
   $('#hard').textContent=`Csak a nem tudottak (${hardN})`;$('#hard').setAttribute('aria-pressed',hard);
@@ -185,7 +185,7 @@ function header(){
 function start(){open=false;done=0;stats={1:0,2:0,3:0};practice=false;
   if(mode==='rev'&&hard){q=mix(pool()).slice(0,20);qi=0}
   else if(mode==='rev'){const now=Date.now(),p=pool();
-    const seen=p.filter(c=>S[c.id]&&S[c.id].d<=now).sort((a,b)=>S[a.id].b-S[b.id].b);
+    const seen=p.filter(c=>S[c.id]&&S[c.id].d<=now&&lr(c.id)!==3).sort((a,b)=>S[a.id].b-S[b.id].b);
     const nw=p.filter(c=>!S[c.id]);q=[...mix(seen),...(shuf?mix(nw):nw)].slice(0,20);qi=0}
   else if(mode==='learn'){q=shuf?mix(pool()):pool();qi=0}
   else{tq=mix(MCQ.filter(m=>(!selT.size||selT.has(m.n))&&(!ttype||m.type===ttype)));ti=0;tscore=0;twrong=[];answered=false;topen=false}
@@ -200,14 +200,14 @@ function cardHTML(c,actions){const t=D.find(x=>x.n===c.n);
 function render(){render0();persist()}
 function render0(){header();const v=$('#view');
   if(mode==='rev'){
-    if(qi>=q.length){const hn=ALL.filter(c=>{const r=lr(c.id);return r>0&&r<3}).length,hb=hn&&!hard?`<button class="btn" id="gohard">Nem tudottak ismétlése (${hn})</button>`:'';const p=pool(),later=p.filter(c=>S[c.id]&&S[c.id].d>Date.now()).length;
+    if(qi>=q.length){const hn=ALL.filter(c=>{const r=lr(c.id);return r>0&&r<3}).length,hb=hn&&!hard?`<button class="btn" id="gohard">Nem tudottak ismétlése (${hn})</button>`:'';const p=pool(),later=p.filter(c=>S[c.id]&&S[c.id].d>Date.now()&&lr(c.id)!==3).length;
       $('#m1').textContent='';$('#m2').textContent='';$('#pb').style.width='100%';
-      v.innerHTML=done?`<div class="card end"><div class="big">${stats[3]}/${done}</div><h2>Kör vége</h2><p>Tudtam: ${stats[3]} · Majdnem: ${stats[2]} · Nem tudtam: ${stats[1]}. A jól tudott kártyák egyre ritkábban jönnek elő, a nem tudottak holnap automatikusan visszajönnek.</p><div class="nav"><button class="btn pri" id="again">Következő kör</button>${hb||'<button class="btn" id="pall">Gyakorlás mindenből</button>'}</div></div>`
-      :(hard?`<div class="card end"><h2>Nincs nem tudott kártya</h2><p>Ebben a szűrésben minden kártyára azt jelölted, hogy tudod.</p><div class="nav"><button class="btn pri" id="hard">Vissza az összeshez</button>`:`<div class="card end"><h2>Mára nincs esedékes kártya</h2><p>${later} kártya későbbre van ütemezve ebben a szűrésben. Átnézheted őket most is, ez nem rontja az ütemezést.</p><div class="nav">${hb?hb.replace('class="btn"','class="btn pri"'):'<button class="btn pri" id="pall">Gyakorlás mindenből</button>'}`)+`<button class="btn" id="tolearn">Tanulás mód</button></div></div>`;return}
+      v.innerHTML=done?`<div class="card end"><div class="big">${stats[3]}/${done}</div><h2>Kör vége</h2><p>Tudtam: ${stats[3]} · Majdnem: ${stats[2]} · Nem tudtam: ${stats[1]}. Amit tudtál, az nem jön vissza. A „Majdnem” holnap, a „Nem tudtam” már ebben a körben is újra előkerül.</p><div class="nav"><button class="btn pri" id="again">Következő kör</button>${hb||'<button class="btn" id="pall">Gyakorlás mindenből</button>'}</div></div>`
+      :(hard?`<div class="card end"><h2>Nincs nem tudott kártya</h2><p>Ebben a szűrésben minden kártyára azt jelölted, hogy tudod.</p><div class="nav"><button class="btn pri" id="hard">Vissza az összeshez</button>`:`<div class="card end"><h2>Mára végeztél</h2><p>${later?later+' „Majdnem” jelölésű kártya holnap jön vissza. ':''}Amit tudtál, az már nem jön elő magától. Ha mégis átnéznéd, a Tanulás módban vagy a Gyakorlásban megteheted.</p><div class="nav">${hb?hb.replace('class="btn"','class="btn pri"'):'<button class="btn pri" id="pall">Gyakorlás mindenből</button>'}`)+`<button class="btn" id="tolearn">Tanulás mód</button></div></div>`;return}
     const c=q[qi],s=S[c.id];
     $('#m1').textContent=`${practice?'Gyakorlás':'Ismétlés'} · ${qi+1} / ${q.length}`;$('#m2').textContent=s?`${s.b+1}. doboz`:'Új kártya';
     $('#pb').style.width=qi/q.length*100+'%';
-    v.innerHTML=cardHTML(c,open?`<div class="acts"><button class="b1" data-r="1">Nem tudtam<small>hamarosan újra</small></button><button class="b2" data-r="2">Majdnem<small>holnap</small></button><button class="b3" data-r="3">Tudtam<small>${IV[Math.min(5,(s?s.b:-1)+1)]||1} nap múlva</small></button></div><div class="kbd">Billentyűk: 1 · 2 · 3</div>`:`<div class="nav"><button class="btn pri" id="flip">Megfordítom</button></div><div class="kbd">Szóköz: fordítás</div>`)}
+    v.innerHTML=cardHTML(c,open?`<div class="acts"><button class="b1" data-r="1">Nem tudtam<small>hamarosan újra</small></button><button class="b2" data-r="2">Majdnem<small>holnap</small></button><button class="b3" data-r="3">Tudtam<small>nem jön vissza</small></button></div><div class="kbd">Billentyűk: 1 · 2 · 3</div>`:`<div class="nav"><button class="btn pri" id="flip">Megfordítom</button></div><div class="kbd">Szóköz: fordítás</div>`)}
   else if(mode==='learn'){
     if(!q.length){v.innerHTML='<div class="card end"><p>Ebben a szűrésben nincs kártya.</p></div>';return}
     const c=q[qi];$('#m1').textContent=`Tanulás · ${qi+1} / ${q.length}`;$('#m2').textContent=box(c.id)>=0?`${box(c.id)+1}. doboz`:'Új kártya';
@@ -237,7 +237,7 @@ function flipCard(toggle){if(busy)return;const c=$('#cd')||$('#oc');
 function rate(r){const c=q[qi],now=Date.now();let s=S[c.id]||{b:0,d:now};
   if(!practice){if(r===1){s={b:0,d:now};q.splice(Math.min(q.length,qi+4),0,c)}
     else if(r===2){s={b:Math.max(0,Math.min(s.b,2)),d:now+DAY}}
-    else{const nb=S[c.id]?Math.min(5,s.b+1):1;s={b:nb,d:now+IV[nb]*DAY}}
+    else{const nb=S[c.id]?Math.min(5,s.b+1):1;s={b:nb,d:9e15}}
     s.t=now;s.r=r;S[c.id]=s;save()}
   else{if(r===1)q.splice(Math.min(q.length,qi+4),0,c);S[c.id]=Object.assign({b:0,d:now},S[c.id],{r,t:now});save()}
   stats[r]++;done++;qi++;open=false;render()}
