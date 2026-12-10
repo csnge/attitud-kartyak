@@ -44,7 +44,18 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 <header class="top"><div class="top-in">
   <div><h1>Értékítélet és attitűd</h1><p id="sum">Kártyák betöltése…</p></div>
-</div></header>
+<style>
+#inst{border:0;background:#fff;color:#1f7a47;font:600 15px/1 "Instrument Sans",system-ui,sans-serif;border-radius:12px;min-height:44px;padding:0 18px;display:none;align-items:center;gap:8px;box-shadow:0 2px 0 rgba(0,0,0,.12);cursor:pointer}
+#inst svg{width:18px;height:18px}
+#instbox{position:fixed;inset:0;background:rgba(10,30,20,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+#instbox .p{background:var(--paper);color:var(--ink);border-radius:16px;max-width:440px;width:100%;padding:24px 22px;box-shadow:0 20px 50px -20px rgba(0,0,0,.5)}
+#instbox h3{margin:0 0 6px;font:600 24px/1.2 "Newsreader",serif}
+#instbox ol{margin:12px 0 18px;padding-left:22px;font-size:16px;line-height:1.55}
+#instbox li{margin-bottom:6px}
+#instbox .x{width:100%;border:0;border-radius:12px;min-height:48px;background:var(--desk);color:#fff;font-weight:600;font-size:16px;cursor:pointer}
+@media(max-width:600px){#inst{width:100%;justify-content:center}}
+</style>
+<button id="inst" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>App telepítése</button></div></header>
 
 <style>
 .ctl{max-width:980px;margin:0 auto;padding:18px max(4vw,16px) 0}
@@ -313,6 +324,27 @@ Promise.resolve(DATA).then(d=>{D=d;
   if(!restore(SESS))start();else render();remote()}).catch(()=>{$('#view').innerHTML='<div class="card end"><p>A kártyák nem töltődtek be. Frissítsd az oldalt.</p></div>'});
 }
 </script>
+<div id="instbox" role="dialog" aria-modal="true" aria-labelledby="insth"><div class="p"><h3 id="insth">App telepítése</h3><p id="instp" style="margin:0;color:var(--mute)"></p><ol id="instl"></ol><button class="x" id="instx" type="button">Rendben</button></div></div>
+<script>{
+const b=document.getElementById('inst'),bx=document.getElementById('instbox');let dp=null;
+const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),
+  saf=/Safari/.test(ua)&&!/Chrome|CriOS|Chromium|Edg|FxiOS|Firefox/.test(ua),and=/Android/.test(ua),ff=/Firefox|FxiOS/.test(ua);
+if(!sa)b.style.display='inline-flex';
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e});
+addEventListener('appinstalled',()=>{b.style.display='none';bx.style.display='none'});
+function show(p,steps){document.getElementById('instp').textContent=p;document.getElementById('instl').innerHTML=steps.map(s=>'<li>'+s+'</li>').join('');bx.style.display='flex'}
+b.addEventListener('click',async()=>{
+  if(dp){dp.prompt();try{await dp.userChoice}catch(e){}dp=null;return}
+  if(ios&&!saf)show('iPhone-on és iPaden csak a Safari tud appot telepíteni.',['Nyisd meg ezt az oldalt a <b>Safariban</b>.','Koppints a <b>Megosztás</b> gombra (négyzet felfelé nyíllal).','Válaszd a <b>Főképernyőhöz adás</b> pontot, majd a <b>Hozzáadás</b> gombot.']);
+  else if(ios)show('Így kerül az app a főképernyődre:',['Koppints alul a <b>Megosztás</b> gombra (négyzet felfelé nyíllal).','Görgess le, és válaszd a <b>Főképernyőhöz adás</b> pontot.','Koppints a <b>Hozzáadás</b> gombra.']);
+  else if(saf)show('Macen a Safari a Dockba teszi az appot (macOS Sonoma vagy újabb kell hozzá):',['Kattints a jobb felső <b>Megosztás</b> gombra, vagy nyisd meg a <b>Fájl</b> menüt.','Válaszd a <b>Hozzáadás a Dockhoz…</b> pontot.','Kattints a <b>Hozzáadás</b> gombra.']);
+  else if(and)show('Így telepítheted Androidon:',['Koppints a jobb felső <b>⋮</b> menüre a Chrome-ban.','Válaszd az <b>Alkalmazás telepítése</b> vagy a <b>Hozzáadás a kezdőképernyőhöz</b> pontot.']);
+  else if(ff)show('A Firefox nem tud appot telepíteni.',['Nyisd meg ezt az oldalt <b>Chrome</b>-ban, <b>Edge</b>-ben vagy <b>Safari</b>ban.','Ott kattints újra az <b>App telepítése</b> gombra.']);
+  else show('A böngésződ most nem ajánlotta fel a telepítést. Így megy kézzel:',['Kattints a címsor jobb szélén a <b>telepítés ikonra</b> (kis monitor lefelé nyíllal), ha látod.','Vagy nyisd meg a böngésző <b>⋮</b> menüjét, és válaszd a <b>Telepítés</b> / <b>Alkalmazás telepítése</b> pontot.','Ha nincs ilyen, lehet, hogy az app már telepítve van ezen a gépen.'])});
+document.getElementById('instx').addEventListener('click',()=>bx.style.display='none');
+bx.addEventListener('click',e=>{if(e.target===bx)bx.style.display='none'});
+}</script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>
